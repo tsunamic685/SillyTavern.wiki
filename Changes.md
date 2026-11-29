@@ -24,14 +24,20 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 
 * Saving a chat no longer counts and deletes the backups of other chats with a similar name, such as "Bob Smith" when saving "Bob".
 * `<details>` blocks stay open or closed while a message streams.
-* Top bar drawers are animated in browsers without `calc-size()`, such as Firefox.
+* Top bar menus slide open and closed smoothly. In Firefox they closed without an animation, and in Chromium World Info and the side panels stopped for a moment while moving.
+* Pressing Escape twice no longer opens a menu again that is being closed.
 * Group members are no longer removed or shown as missing while the character list reloads.
 * Reasoning can no longer be replaced with the text "undefined" if its save button is triggered twice, such as by an extension.
+* Vector Storage applies the score threshold to chat messages. Less relevant messages that were inserted before are left out.
+* Vector Storage no longer leaves retrieved messages in the chat if they are next to each other, which duplicated them in the prompt.
+* Fuzzy search no longer shows results of the previous search in folders.
+* Recent chats no longer treat a chat as pinned because a pinned chat of another character has the same name, and an unreadable folder no longer hides other chats.
 * Blurred panels keep their transparency in Firefox 157 and newer. Fix by [Yueliup](https://github.com/Yueliup), taken from [SillyTavern#6104](https://github.com/SillyTavern/SillyTavern/pull/6104).
 
 ## Performance
 
 * **Chat history:** faster opening and searching with cached summaries and a search index. The menu opens with the newest chats and adds the others while it's open, and long lists scroll smoothly.
+* **Recent chats and groups:** faster loading with many chats.
 * **Chat backups:** written in the background instead of blocking the server.
 * **Streaming:** finished reasoning is not rendered again for every update, and markdown characters are counted faster.
 * **Chat rendering:** less repeated work when formatting messages in long chats.
