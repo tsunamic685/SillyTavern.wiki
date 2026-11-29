@@ -15,6 +15,7 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 * New chat backups are compressed. Set `backups.chat.compress` to `false` to get the original behavior.
 * Chat backups that are identical to the chat's newest backup are not saved again.
 * The backups browser loads 50 backups at a time.
+* World Info entries with a scan depth of 0 can be activated by recursed entries, by injections that are scanned (such as the Author's Note) and by their additional matching sources, as documented. Only chat messages are skipped. To keep such an entry from being activated by keywords, remove its keys.
 * The server uses up to 100 MB of memory for a chat search index. Set `performance.chatSearchIndexCapacity` to change the limit, or to `0` to disable it.
 
 ## Fixes
@@ -40,6 +41,6 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 
 ## World Info compatibility
 
-The [official World Info documentation](https://docs.sillytavern.app/usage/core-concepts/worldinfo/) still applies. The changes affect how quickly keys are matched, not which entries are activated. No World Info settings, defaults or file formats were changed.
+The [official World Info documentation](https://docs.sillytavern.app/usage/core-concepts/worldinfo/) still applies. Entries are activated like in SillyTavern 1.19.1, except for those with a scan depth of 0, which now work as the documentation of the Scan Depth setting describes. The Vector Storage section says that there are no keyword matches with a depth of 0, which isn't the case for recursed entries, injections and additional matching sources. No World Info settings, default values or file formats were changed.
 
 See the [disclaimer](https://github.com/tsunamic685/SillyTavern#disclaimer) before using this fork.
