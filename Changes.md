@@ -30,7 +30,7 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 
 ## Performance
 
-* **Chat history:** faster opening and searching with cached summaries and a search index. The newest chats are shown first, and long lists scroll smoothly.
+* **Chat history:** faster opening and searching with cached summaries and a search index. The menu opens with the newest chats and adds the others while it's open, and long lists scroll smoothly.
 * **Chat backups:** written in the background instead of blocking the server.
 * **Streaming:** finished reasoning is not rendered again for every update, and markdown characters are counted faster.
 * **Chat rendering:** less repeated work when formatting messages in long chats.
