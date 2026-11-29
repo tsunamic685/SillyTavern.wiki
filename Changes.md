@@ -9,6 +9,7 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
   * `backups.chat.compress`: compress new backups with gzip.
   * `backups.chat.spaceOutOldBackups`: keep older backups at increasing intervals. Off by default.
   * `backups.chat.maxTotalSize`: limit the total size of chat backups. Off by default.
+  * `backups.chat.mergeOldBackups`: merge older backups into one file per chat. Off by default. See [[Chat backups]].
 
 ## Changed defaults
 
