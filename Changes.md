@@ -23,6 +23,7 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 * `<details>` blocks stay open or closed while a message streams.
 * Top bar drawers are animated in browsers without `calc-size()`, such as Firefox.
 * Group members are no longer removed or shown as missing while the character list reloads.
+* Reasoning can no longer be replaced with the text "undefined" if its save button is triggered twice, such as by an extension.
 * Blurred panels keep their transparency in Firefox 157 and newer. Fix by [Yueliup](https://github.com/Yueliup), taken from [SillyTavern#6104](https://github.com/SillyTavern/SillyTavern/pull/6104).
 
 ## Performance
