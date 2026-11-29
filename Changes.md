@@ -3,6 +3,7 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 ## Features
 
 * **Service tier:** choose Auto, Flex or Priority processing for OpenRouter and NanoGPT. Auto doesn't request a tier. Translated into Simplified and Traditional Chinese, Russian and French.
+* **Local backends:** use llama.cpp and KoboldCpp with Chat Completion, with their samplers and tokenizer. See [[Local backends]].
 * **Chat history limit:** choose how many chats the chat history loads, with a button to load more.
 * **Chat backup options** in `config.yaml`:
   * `backups.chat.compress`: compress new backups with gzip.
