@@ -32,6 +32,8 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 * Vector Storage no longer leaves retrieved messages in the chat if they are next to each other, which duplicated them in the prompt.
 * Fuzzy search no longer shows results of the previous search in folders.
 * Recent chats no longer treat a chat as pinned because a pinned chat of another character has the same name, and an unreadable folder no longer hides other chats.
+* Errors in requests no longer shut the server down, and neither do damaged sprite archives or exporting a chat with invalid lines as text.
+* A response that is being streamed ends if the backend drops the connection. Before, the client waited forever.
 * Blurred panels keep their transparency in Firefox 157 and newer. Fix by [Yueliup](https://github.com/Yueliup), taken from [SillyTavern#6104](https://github.com/SillyTavern/SillyTavern/pull/6104).
 
 ## Performance
