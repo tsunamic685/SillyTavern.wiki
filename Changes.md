@@ -1,4 +1,6 @@
-These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`82b64a45c`).
+The `develop` branch is based on the official `staging` branch as of 22 November 2026 (`c96a1d0c6`). That is SillyTavern 1.19.1 with [changes that are not in a release yet](https://github.com/SillyTavern/SillyTavern/compare/1.19.1...c96a1d0c6). The `release` branch is the official 1.19.1 without changes.
+
+These are the fork's own changes compared to `staging`. The fixes that were [taken from `staging`](#taken-from-upstream) are listed separately.
 
 ## Features
 
@@ -34,17 +36,27 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 * Recent chats no longer treat a chat as pinned because a pinned chat of another character has the same name, and an unreadable folder no longer hides other chats.
 * Errors in requests no longer shut the server down, and neither do damaged sprite archives or exporting a chat with invalid lines as text.
 * A response that is being streamed ends if the backend drops the connection. Before, the client waited forever.
+
+## Taken from upstream
+
+These fixes were added to this fork before its base was changed to `staging`, which has them too. They are not in 1.19.1.
+
 * Chats of groups are only looked up in the group chats directory. Fix by [Wolfsblvt](https://github.com/Wolfsblvt), taken from [SillyTavern#6239](https://github.com/SillyTavern/SillyTavern/pull/6239).
 * File names are sanitized when system prompts are migrated. Fix by [Wolfsblvt](https://github.com/Wolfsblvt), taken from [SillyTavern#6239](https://github.com/SillyTavern/SillyTavern/pull/6239).
-* The private request filter recognizes more forms of private addresses. If it is enabled, backends on Tailscale and similar networks need `100.64.0.0/10` in `privateAddressWhitelist.allowedRanges`. Fix by [Wolfsblvt](https://github.com/Wolfsblvt), taken from [SillyTavern#6240](https://github.com/SillyTavern/SillyTavern/pull/6240).
+* The private request filter recognizes more forms of private addresses. If it is enabled (`privateAddressWhitelist.enabled`), backends on Tailscale and similar networks need `100.64.0.0/10` in `privateAddressWhitelist.allowedRanges`. Fix by [Wolfsblvt](https://github.com/Wolfsblvt), taken from [SillyTavern#6240](https://github.com/SillyTavern/SillyTavern/pull/6240).
 * The external media setting also applies to more references in CSS, attributes and SVG images. Fix by [Wolfsblvt](https://github.com/Wolfsblvt), taken from [SillyTavern#6241](https://github.com/SillyTavern/SillyTavern/pull/6241).
 * Blurred panels keep their transparency in Firefox 157 and newer. Fix by [Yueliup](https://github.com/Yueliup), taken from [SillyTavern#6104](https://github.com/SillyTavern/SillyTavern/pull/6104).
+
+## Dependencies
+
+* Dependencies with known vulnerabilities are updated. Run `npm install` after updating the fork.
+* `simple-git` is updated to version 4. It no longer passes environment variables that change how Git works, such as `GIT_ASKPASS` or `GIT_SSH_COMMAND`, to Git. This can matter if you install private extensions.
 
 ## Performance
 
 * **Chat history:** faster opening and searching with cached summaries and a search index. The menu opens with the newest chats and adds the others while it's open, and long lists scroll smoothly.
 * **Recent chats and groups:** faster loading with many chats.
-* **Chat backups:** written in the background instead of blocking the server.
+* **Chat backups:** written in the background instead of blocking the server. Only the backup before a confirmed overwrite is awaited, so that it's complete before the chat is replaced.
 * **Streaming:** finished reasoning is not rendered again for every update, and markdown characters are counted faster.
 * **Chat rendering:** less repeated work when formatting messages in long chats.
 * **World Info:** scanned text is reused between keys and entries. Filtering search results of entries and personas is faster too.
@@ -55,6 +67,6 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 
 ## World Info compatibility
 
-The [official World Info documentation](https://docs.sillytavern.app/usage/core-concepts/worldinfo/) still applies. Entries are activated like in SillyTavern 1.19.1, except for those with a scan depth of 0, which now work as the documentation of the Scan Depth setting describes. The Vector Storage section says that there are no keyword matches with a depth of 0, which isn't the case for recursed entries, injections and additional matching sources. No World Info settings, default values or file formats were changed.
+The [official World Info documentation](https://docs.sillytavern.app/usage/core-concepts/worldinfo/) still applies. Entries are activated like in the official version, except for those with a scan depth of 0, which now work as the documentation of the Scan Depth setting describes. The Vector Storage section says that there are no keyword matches with a depth of 0, which isn't the case for recursed entries, injections and additional matching sources. No World Info settings, default values or file formats were changed.
 
 See the [disclaimer](https://github.com/tsunamic685/SillyTavern#disclaimer) before using this fork.
