@@ -12,7 +12,7 @@ The backend is saved for each URL. Other endpoints never receive its settings, e
 ## What it changes
 
 * **Samplers:** Top K, Min P and Repetition Penalty are shown, and the other samplers of the backend are in **Local Samplers**. They are saved in presets. Some are only sent together with the sampler they depend on, such as the DRY settings with the DRY multiplier.
-* **Model Thinking:** turns thinking on or off, if the chat template of the model supports it. With Auto, models don't think when they continue a response. The reasoning effort is sent too.
+* **Model Thinking:** turns thinking on or off, if the chat template of the model supports it. With Auto, models don't think when they continue a response. The reasoning effort is sent too, unless thinking is off. For llama.cpp, Minimum is `low` and Maximum is `high`. For KoboldCpp, Minimum is `minimal` and Maximum is `xhigh`, which doesn't limit the thinking to a part of the response length. Additional Parameters can replace it.
 * **Tokenizer:** tokens are counted with the tokenizer of the backend, plus an approximate number of tokens that the chat template adds to each message. Logit bias uses the same tokenizer. If the server can't be reached, tokens are counted with another tokenizer and the logit bias is not sent.
 * **Media:** images and audio are only sent if the backend reports that its model supports them. Images need a multimodal projector (`--mmproj`).
 * **API key:** the tokenizer and media requests use the same key as other requests. If a key was chosen for the connection, it's only sent to that endpoint.

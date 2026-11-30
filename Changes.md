@@ -20,6 +20,8 @@ These are the fork's own changes compared to `staging`. The fixes that were [tak
 * Chat backups that are identical to the chat's newest backup are not saved again.
 * The backups browser loads 50 backups at a time.
 * World Info entries with a scan depth of 0 can be activated by recursed entries, by injections that are scanned (such as the Author's Note) and by their additional matching sources, as documented. Only chat messages are skipped. To keep such an entry from being activated by keywords, remove its keys.
+* NanoGPT gets the selected reasoning effort, or the nearest one that the model lists, instead of the next lower one. The same setting reasons more than before, which can be slower and cost more. For example, High sends `high` instead of `medium`.
+* The reasoning effort is sent for more models: Claude 5 and Fable with OpenRouter and NanoGPT, and grok-4.3, 4.5, 4.6 and 4.7 with xAI. NanoGPT only gets it for Claude 5 and Fable models that list their levels. Select Auto to not send it.
 * The server uses up to 100 MB of memory for a chat search index. Set `performance.chatSearchIndexCapacity` to change the limit, or to `0` to disable it.
 
 ## Fixes
@@ -36,6 +38,7 @@ These are the fork's own changes compared to `staging`. The fixes that were [tak
 * Recent chats no longer treat a chat as pinned because a pinned chat of another character has the same name, and an unreadable folder no longer hides other chats.
 * Errors in requests no longer shut the server down, and neither do damaged sprite archives or exporting a chat with invalid lines as text.
 * Switching between chat completion sources connects again instead of staying on "No connection", which was a problem of `staging`. Fix by [tandede](https://github.com/tandede), taken from [SillyTavern#6260](https://github.com/SillyTavern/SillyTavern/pull/6260), which is not merged there yet.
+* The minimum reasoning effort of GPT-5.1 and 5.2 is `none` for OpenAI and Azure OpenAI, as these models don't list `minimal`.
 * A response that is being streamed ends if the backend drops the connection. Before, the client waited forever.
 
 ## Taken from upstream
