@@ -35,6 +35,9 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 * Errors in requests no longer shut the server down, and neither do damaged sprite archives or exporting a chat with invalid lines as text.
 * A response that is being streamed ends if the backend drops the connection. Before, the client waited forever.
 * Chats of groups are only looked up in the group chats directory. Fix by [Wolfsblvt](https://github.com/Wolfsblvt), taken from [SillyTavern#6239](https://github.com/SillyTavern/SillyTavern/pull/6239).
+* File names are sanitized when system prompts are migrated. Fix by [Wolfsblvt](https://github.com/Wolfsblvt), taken from [SillyTavern#6239](https://github.com/SillyTavern/SillyTavern/pull/6239).
+* The private request filter recognizes more forms of private addresses. If it is enabled, backends on Tailscale and similar networks need `100.64.0.0/10` in `privateAddressWhitelist.allowedRanges`. Fix by [Wolfsblvt](https://github.com/Wolfsblvt), taken from [SillyTavern#6240](https://github.com/SillyTavern/SillyTavern/pull/6240).
+* The external media setting also applies to more references in CSS, attributes and SVG images. Fix by [Wolfsblvt](https://github.com/Wolfsblvt), taken from [SillyTavern#6241](https://github.com/SillyTavern/SillyTavern/pull/6241).
 * Blurred panels keep their transparency in Firefox 157 and newer. Fix by [Yueliup](https://github.com/Yueliup), taken from [SillyTavern#6104](https://github.com/SillyTavern/SillyTavern/pull/6104).
 
 ## Performance
