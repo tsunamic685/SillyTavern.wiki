@@ -35,6 +35,7 @@ These are the fork's own changes compared to `staging`. The fixes that were [tak
 * Fuzzy search no longer shows results of the previous search in folders.
 * Recent chats no longer treat a chat as pinned because a pinned chat of another character has the same name, and an unreadable folder no longer hides other chats.
 * Errors in requests no longer shut the server down, and neither do damaged sprite archives or exporting a chat with invalid lines as text.
+* Switching between chat completion sources connects again instead of staying on "No connection", which was a problem of `staging`. Fix by [tandede](https://github.com/tandede), taken from [SillyTavern#6260](https://github.com/SillyTavern/SillyTavern/pull/6260), which is not merged there yet.
 * A response that is being streamed ends if the backend drops the connection. Before, the client waited forever.
 
 ## Taken from upstream
