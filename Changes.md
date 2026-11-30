@@ -34,6 +34,7 @@ These are all changes on the `develop` branch compared to SillyTavern 1.19.1 (`8
 * Recent chats no longer treat a chat as pinned because a pinned chat of another character has the same name, and an unreadable folder no longer hides other chats.
 * Errors in requests no longer shut the server down, and neither do damaged sprite archives or exporting a chat with invalid lines as text.
 * A response that is being streamed ends if the backend drops the connection. Before, the client waited forever.
+* Chats of groups are only looked up in the group chats directory. Fix by [Wolfsblvt](https://github.com/Wolfsblvt), taken from [SillyTavern#6239](https://github.com/SillyTavern/SillyTavern/pull/6239).
 * Blurred panels keep their transparency in Firefox 157 and newer. Fix by [Yueliup](https://github.com/Yueliup), taken from [SillyTavern#6104](https://github.com/SillyTavern/SillyTavern/pull/6104).
 
 ## Performance
