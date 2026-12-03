@@ -7,6 +7,7 @@ These are the fork's own changes compared to `staging`. The fixes that were [tak
 * **Service tier:** choose Auto, Flex or Priority processing for OpenRouter and NanoGPT. Auto doesn't request a tier. Translated into Simplified and Traditional Chinese, Russian and French.
 * **Local backends:** use llama.cpp and KoboldCpp with Chat Completion, with their samplers and tokenizer. See [[Local backends]].
 * **Chat history limit:** choose how many chats the chat history loads, with a button to load more.
+* **Sentence search:** searching the chat history for several words finds the chats where a message has them in this order, regardless of the markup and punctuation between them. If no chat has them in this order, it finds the chats where a message has all of them. Before, each word could be anywhere in the chat, so a sentence was found in almost every long chat. Single words and chat names are found as before.
 * **Chat backup options** in `config.yaml`:
   * `backups.chat.compress`: compress new backups with gzip.
   * `backups.chat.spaceOutOldBackups`: keep older backups at increasing intervals. Off by default.
