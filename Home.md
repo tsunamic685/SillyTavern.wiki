@@ -1,7 +1,7 @@
-This is the documentation of an unofficial fork of [SillyTavern](https://github.com/SillyTavern/SillyTavern). It is not affiliated with or endorsed by the SillyTavern team.
+Unofficial fork of [SillyTavern](https://github.com/SillyTavern/SillyTavern), not affiliated with or endorsed by the SillyTavern team.
 
-* [[Changes]]: what this fork is based on, and everything it changes
-* [[Local backends]]: how to use llama.cpp and KoboldCpp with Chat Completion
-* [[Chat backups]]: how to merge chat backups, and how to extract them
+* [[Changes]]: fork base and summary of changes
+* [[Local backends]]: using llama.cpp and KoboldCpp with Chat Completion
+* [[Chat backups]]: merging and extracting chat backups
 * [Disclaimer](https://github.com/tsunamic685/SillyTavern#disclaimer)
-* [SillyTavern documentation](https://docs.sillytavern.app/): for everything else
+* [SillyTavern documentation](https://docs.sillytavern.app/)
