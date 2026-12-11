@@ -6,7 +6,7 @@
 * **Google AI Studio & Vertex model providers:** separates **Google AI Studio** and **Google Vertex** in the Model Providers selector for OpenRouter and NanoGPT, and enables both routing options on NanoGPT Gemini models even when NanoGPT's discovery endpoint omits them.
 * **Local backends:** llama.cpp and KoboldCpp support under Chat Completion, with their samplers and tokenizers. See [[Local backends]].
 * **Chat history limit:** configurable initial page size with a "Load more" button.
-* **Chat search syntax, whole-word ranking & chat tags:** single-pass whole-word and multi-word sentence ranking (matching contractions across typographic punctuation, non-spaced scripts, and symbols), structured search filters (`tag:`, `has:tag`, `char:`, `persona:`, `from:`, creation/updated date ranges, `name:`, `messages:`, `-` exclusions), and per-chat tags stored in `chat_metadata.tags`. See [[Chat search]].
+* **Chat search syntax, whole-word ranking, chat tags, bulk tagging & automatic filters:** single-pass whole-word and multi-word sentence ranking (matching contractions across typographic punctuation, non-spaced scripts, and symbols), structured search filters (`tag:`, `has:tag`, `char:`, `persona:`, `from:`, creation/updated date ranges, `name:`, `messages:`, `-` exclusions), per-chat tags stored in `chat_metadata.tags`, bulk tag add/remove/rename/clear across selected or query-matched chats, custom tag colors with automatic contrast, and persistent automatic filters. See [[Chat search]].
 * **Chat backup options** (`config.yaml`):
   * `backups.chat.compress`: gzip-compress new backups.
   * `backups.chat.spaceOutOldBackups`: thin older backups over time (off by default).

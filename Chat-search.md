@@ -1,6 +1,9 @@
-Chat history search in **Manage Chat Files** supports whole-word and sentence ranking, structured search syntax (characters, personas, speakers, dates, tags, filenames, message counts, and exclusions), and per-chat tags.
+Chat history search in **Manage Chat Files** supports whole-word and sentence ranking, structured search syntax (characters, personas, speakers, dates, tags, filenames, message counts, and exclusions), per-chat tags with bulk editing and custom colors, and persistent automatic filters.
 
-Open **Manage Chat Files** from any character or group chat menu, type in the search bar, or click the sliders button (`🎛️`) next to the search bar to open the interactive syntax reference panel and click any chip to insert it.
+Open **Manage Chat Files** from any character or group chat menu, type in the search bar, or use the toolbar buttons next to the search bar:
+* **Search syntax help** (`🎛️`): opens the interactive syntax reference panel (click any chip to insert it).
+* **Bulk edit tags & colors** (`🏷️`): opens the mass tag editor and tag color/library manager.
+* **Automatic filters** (`🔽`): opens saved persistent filters that automatically apply whenever you open **Manage Chat Files**.
 
 ---
 
@@ -171,6 +174,43 @@ Users can create, assign, remove, and search tags on both **character chats** an
 * Because tags live inside the chat file itself, they automatically survive renames, JSONL exports/imports, and chat backups. Upstream SillyTavern safely ignores `chat_metadata.tags` if you ever switch back.
 * Tag normalization: trims whitespace, collapses internal whitespace, strips control characters, deduplicates case-insensitively (preserving first-seen casing), caps tags at 64 characters, and caps each chat at 100 tags. Removing all tags omits `chat_metadata.tags` from the header.
 * Reusable tag suggestions are cached in `accountStorage` (`chat_tags_library`) and automatically merged with tags seen on loaded chats.
+* Branches and checkpoints created from a chat inherit its `chat_metadata.tags` at creation time and stay independent afterward.
+
+### Bulk editing tags
+
+Click the **Bulk edit tags & colors** (`🏷️`) button next to the search bar to edit tags across multiple chats at once.
+
+1. **Choose which chats to target:**
+   * **Selected chats:** enables checkboxes on each chat row, with **Select visible**, **Invert**, and **Clear** helpers.
+   * **All matching current search:** targets every chat matching the active search bar + automatic filters (even beyond the currently displayed page).
+   * **Matching query / title:** targets chats matching any search-syntax query (for example `title:"Act 1"`, `persona:Arthur`, `before:30d`, or `-has:tag`).
+   * **All chats for this character / group:** targets every chat in the current character or group scope.
+2. **Choose an action:**
+   * **Add tags** (accepts comma-separated tags, e.g. `SFW, Act 1`)
+   * **Remove tags** (comma-separated)
+   * **Rename tag** (renames one tag to another across matched chats; preserves the tag's custom color)
+   * **Clear all tags** (removes all tags from matched chats)
+3. **Preview & confirmation:** Click **Preview** to run a dry-run (`dry_run: true`) and see how many chats match and would change before applying. Applying changes always previews first and asks for confirmation.
+
+### Tag colors & library management
+
+Switch to the **Tag Colors & Library** tab inside the bulk panel to manage tag appearance and suggestions:
+
+* Pick a custom background color for any tag using the color picker or preset swatches (saved in `accountStorage` under `chat_tag_styles`), or reset to the default theme color.
+* Text color is chosen automatically for WCAG contrast against the selected background color.
+* **Rename** a tag globally across all chats in the current character/group and transfer its saved color.
+* **Delete** a tag across all chats in the current character/group and remove it from the saved library.
+
+---
+
+## Automatic persistent filters
+
+Click the **Automatic filters** (`🔽`) button next to the search bar to create filters that automatically stay active whenever you open **Manage Chat Files**.
+
+* **Preset builders:** choose a filter type (**Has tag**, **Exclude tag**, **Persona**, **Character**, **Title contains**, **Updated within**, or **Custom query**), enter a value and optional label, and click **Add filter**.
+* **Enable / disable individually:** toggle any saved filter on or off with its checkbox, or click **Disable all** / **Clear** in the active filters strip shown above the chat list.
+* **Composes with the search bar:** active automatic filters are combined with whatever you type in the search bar (all active filters and your search query must match).
+* **Persistence:** saved filters are stored per-account in `accountStorage` (`chat_saved_filters`).
 
 ---
 
@@ -207,6 +247,22 @@ Request body (JSON):
 
 Response: `{ "ok": true, "tags": [...] }`.
 
+### `POST /api/chats/tags/bulk`
+
+Request body (JSON):
+
+* `avatar_url` (`string | null`): Character avatar filename, or `null` for group chats.
+* `group_id` (`string | null`): Group ID when targeting group chats.
+* `action` (`"add" | "remove" | "rename" | "clear"`): Bulk operation to perform.
+* `tags` (`string[]`, for `add` / `remove`): Tags to add or remove.
+* `from_tag` / `to_tag` (`string`, for `rename`): Source and destination tag names.
+* `file_names` (`string[]`, optional): Explicit list of chat filenames to target.
+* `query` (`string`, optional): Search syntax query used to select target chats (when `file_names` is omitted; empty query targets all chats in scope).
+* `tz_offset` (`number`, optional): Minutes from UTC for date filters in `query`.
+* `dry_run` (`boolean`, optional): When `true`, returns counts and sample matches without modifying any files.
+
+Response: `{ "ok": true, "matched": N, "changed": M, "skipped": K, "updated": [{ "file_name": "...", "tags": [...] }] }`.
+
 ---
 
 ## Planned / future improvements
@@ -225,5 +281,3 @@ Ideas under consideration for future updates:
 * **Additional `has:` predicates:** `has:persona` (locked persona), `has:note` (Author's Note), `has:bookmark` (branch/checkpoint), `has:attachment`, `has:image`, and `has:reasoning`.
 * **Message-level jump & snippet preview:** Show the matching message snippet in search results and jump directly to that message when opening the chat.
 * **Regex search (`/pattern/i`):** Optional regular expression matching over message text or chat titles (with ReDoS safeguards).
-* **Chat tag management enhancements:** Bulk-rename or bulk-delete a tag across all chats, custom tag colors (matching character tag styling), and removing unused tags from the saved suggestion library.
-* **Saved search filters:** Pin frequently used queries (e.g. `tag:Favorite updated:30d`) as one-click filter presets in Manage Chat Files.
