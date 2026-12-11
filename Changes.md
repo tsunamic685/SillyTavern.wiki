@@ -1,11 +1,12 @@
-`develop` is based on upstream `staging` as of 22 November 2026 (`c96a1d0c6`, SillyTavern 1.19.1 plus [unreleased changes](https://github.com/SillyTavern/SillyTavern/compare/1.19.1...c96a1d0c6)). `release` is unmodified 1.19.1.
+`develop` is based on upstream `staging` as of 11 December 2026 (`1bcdeee8f`, SillyTavern 1.19.1 plus [unreleased changes](https://github.com/SillyTavern/SillyTavern/compare/1.19.1...1bcdeee8f)). `release` is unmodified 1.19.1.
 
 ## Features
 
 * **Service tier:** Auto, Flex, or Priority processing for OpenRouter and NanoGPT (Auto sends nothing). Translated into Simplified/Traditional Chinese, Russian, and French.
+* **Google AI Studio & Vertex model providers:** separates **Google AI Studio** and **Google Vertex** in the Model Providers selector for OpenRouter and NanoGPT, and enables both routing options on NanoGPT Gemini models even when NanoGPT's discovery endpoint omits them.
 * **Local backends:** llama.cpp and KoboldCpp support under Chat Completion, with their samplers and tokenizers. See [[Local backends]].
 * **Chat history limit:** configurable initial page size with a "Load more" button.
-* **Chat search syntax & chat tags:** filter chat history by `tag:`, `has:tag`, `char:`, `persona:`, `from:`, creation/updated date ranges (`after:`, `before:`, `since:`, `on:`, `created:`, `updated:`), `name:`, `messages:`, and `-` exclusions; create, assign, and click-to-filter per-chat tags stored in `chat_metadata.tags`. Whole-word and multi-word sentence searches rank exact matches above prefixes and substrings. See [[Chat search]].
+* **Chat search syntax, whole-word ranking & chat tags:** single-pass whole-word and multi-word sentence ranking (matching contractions across typographic punctuation, non-spaced scripts, and symbols), structured search filters (`tag:`, `has:tag`, `char:`, `persona:`, `from:`, creation/updated date ranges, `name:`, `messages:`, `-` exclusions), and per-chat tags stored in `chat_metadata.tags`. See [[Chat search]].
 * **Chat backup options** (`config.yaml`):
   * `backups.chat.compress`: gzip-compress new backups.
   * `backups.chat.spaceOutOldBackups`: thin older backups over time (off by default).
@@ -36,6 +37,9 @@
 * Switching Chat Completion sources keeps the new status check active (from [SillyTavern#6260](https://github.com/SillyTavern/SillyTavern/pull/6260) by [tandede](https://github.com/tandede)).
 * Minimum reasoning effort for GPT-5.1 / 5.2 on OpenAI and Azure sends `none` instead of `minimal`.
 * Streaming responses now end cleanly if the backend drops the connection instead of hanging.
+* Chat search fixes: resolved search index capacity deadlocks, linear-time sentence matching (preventing catastrophic regex backtracking), cache invalidation on same-size saves, whitespace-only queries, and word-boundary / typographic-contraction edge cases.
+* Chat backup fixes: resolved concurrent merging/writing races, clean shutdown flushing, pagination edge cases, and invalid-range / corrupted-entry handling in `extract-chat-backups.mjs`.
+* Local backends, reasoning effort, and frontend UI fixes: deduplicated local backend parameter handling and fixed async error handling, drawer/extension/Stable Diffusion UI race conditions, group listing, and PNG CRC checks.
 
 ## Taken from upstream
 
