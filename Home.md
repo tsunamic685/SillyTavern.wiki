@@ -1,6 +1,7 @@
 Unofficial fork of [SillyTavern](https://github.com/SillyTavern/SillyTavern), not affiliated with or endorsed by the SillyTavern team.
 
 * [[Changes]]: fork base and summary of changes
+* [[Chat search]]: chat syntax searching, whole-word/sentence ranking, and chat tags
 * [[Local backends]]: using llama.cpp and KoboldCpp with Chat Completion
 * [[Chat backups]]: merging and extracting chat backups
 * [Disclaimer](https://github.com/tsunamic685/SillyTavern#disclaimer)

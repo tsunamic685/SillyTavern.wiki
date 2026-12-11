@@ -5,7 +5,7 @@
 * **Service tier:** Auto, Flex, or Priority processing for OpenRouter and NanoGPT (Auto sends nothing). Translated into Simplified/Traditional Chinese, Russian, and French.
 * **Local backends:** llama.cpp and KoboldCpp support under Chat Completion, with their samplers and tokenizers. See [[Local backends]].
 * **Chat history limit:** configurable initial page size with a "Load more" button.
-* **Sentence search:** multi-word chat searches match messages containing the words in order (ignoring markup and punctuation), falling back to messages containing all words in any order. Chat names use the same matching.
+* **Chat search syntax & chat tags:** filter chat history by `tag:`, `has:tag`, `char:`, `persona:`, `from:`, creation/updated date ranges (`after:`, `before:`, `since:`, `on:`, `created:`, `updated:`), `name:`, `messages:`, and `-` exclusions; create, assign, and click-to-filter per-chat tags stored in `chat_metadata.tags`. Whole-word and multi-word sentence searches rank exact matches above prefixes and substrings. See [[Chat search]].
 * **Chat backup options** (`config.yaml`):
   * `backups.chat.compress`: gzip-compress new backups.
   * `backups.chat.spaceOutOldBackups`: thin older backups over time (off by default).

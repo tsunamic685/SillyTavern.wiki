@@ -1,0 +1,229 @@
+Chat history search in **Manage Chat Files** supports whole-word and sentence ranking, structured search syntax (characters, personas, speakers, dates, tags, filenames, message counts, and exclusions), and per-chat tags.
+
+Open **Manage Chat Files** from any character or group chat menu, type in the search bar, or click the sliders button (`🎛️`) next to the search bar to open the interactive syntax reference panel and click any chip to insert it.
+
+---
+
+## Plain-text, whole-word, and sentence search
+
+Queries without recognized syntax operators run directly through the ranked text matcher across both **message contents** and **chat filenames** (headers, swipes, and hidden metadata like `extra.memory` are not matched as message text).
+
+### Ranking tiers
+
+Matches are ranked in a single pass and filtered to the highest tier found in any chat's messages (so lower-precision substring noise does not drown out exact hits):
+
+* **Single words** (ranks 1–3):
+  1. Whole-word match (rank 3) — e.g. `king` matches `"The king sat."`
+  2. Word-start prefix (rank 2) — e.g. `kingd` matches `"The kingdom fell."` while typing
+  3. Substring fallback (rank 1) — e.g. `alking` matches `"walking"` when no stronger match exists
+* **Contractions & hyphenated terms** (ranks 1–3):
+  * Single tokens with internal punctuation (e.g. `don't`, `O'Brien`, `well-known`) match across typographic equivalents like curly apostrophes (`don’t`) and en/em dashes (`well–known`).
+* **Multi-word sentences** (ranks 1–5):
+  1. Whole-word phrase in order within a single message, ignoring markdown/punctuation/line breaks (rank 5)
+  2. Prefix-end phrase in order, useful while typing the last word (rank 4)
+  3. All words as whole words in the same message, any order (rank 3)
+  4. All words as word starts in the same message, any order (rank 2)
+  5. All words as substrings in the same message, any order (rank 1)
+* **Non-spaced scripts & symbols**:
+  * CJK, Thai, Lao, Khmer, and Myanmar text matches without requiring space boundaries.
+  * Symbols (`c++`, `c#`, `$100`, `❤️`) are preserved when present in the query and skipped like markup when omitted.
+
+---
+
+## Search syntax reference
+
+Combine any number of filters with free text. By default, **all** filters and text terms in a query are combined with logical **AND** (every filter must match). Filter keys are case-insensitive.
+
+| Filter | Aliases | What it matches | Examples |
+| --- | --- | --- | --- |
+| `tag:<name>` | `tags:` | Chats with a matching tag (word-start match) | `tag:fav`, `tag:"Boss Fight"` |
+| `tag:=<name>` | `tags:=` | Chats with an **exact** tag match (case-insensitive) | `tag:=SFW`, `tag:="Act 1"` |
+| `has:tag` | `has:tags` | Chats that have at least one tag (`-has:tag` for untagged) | `has:tag`, `-has:tag` |
+| `char:<name>` | `character:` | Chats containing a non-user character by name or avatar | `char:Seraphina`, `char:"Elara Vance"` |
+| `persona:<name>` | — | Chats using a persona (locked persona, user messages, or header) | `persona:Arthur`, `persona:"Sir Arthur"` |
+| `from:<name>` | `speaker:` | Chats with a speaker; scopes free-text search to that speaker's messages | `from:Alice dragon`, `speaker:System` |
+| `after:<date>` | — | Chats created strictly after `<date>` (or within relative duration) | `after:2025-05-01`, `after:7d` |
+| `since:<date>` | — | Chats created on or after the start of `<date>` | `since:2025-05-01` |
+| `before:<date>` | — | Chats created strictly before `<date>` | `before:2025-06-01`, `before:30d` |
+| `on:<date>` | `during:` | Chats created on `<date>` or within a date range | `on:2025-05-10`, `during:2025-05`, `on:today` |
+| `created:<expr>` | — | Creation date, comparator (`>`, `>=`, `<`, `<=`), or range (`A..B`) | `created:2025-01..2025-06`, `created:>=2025-05-01` |
+| `updated:<expr>` | `modified:` | Last message / modified date, comparator, or range | `updated:7d`, `updated:2025-06` |
+| `updated-after:<date>` | — | Chats whose last message is after `<date>` | `updated-after:2025-05-01` |
+| `updated-before:<date>` | — | Chats whose last message is before `<date>` | `updated-before:2025-01-01` |
+| `name:<text>` | `title:` | Chat filename/title only (substring, case-insensitive) | `name:forest`, `title:"Act 1"` |
+| `messages:<expr>` | `msgs:` | Message count (`N`, `>N`, `>=N`, `<N`, `<=N`, `N..M`, `N..`, `..M`) | `messages:>50`, `msgs:10..50`, `messages:0` |
+| `-<filter>` | — | Negates any filter above | `-char:Bob`, `-persona:Lyra`, `-tag:archive` |
+| `-<term>` / `-"<phrase>"` | — | Excludes chats containing the whole word or phrase (in messages or name) | `-king`, `-"bad ending"` |
+
+---
+
+## Filter semantics in detail
+
+### Characters, personas, and speakers
+
+* **`char:` / `character:`** checks:
+  * Non-user messages (`is_user: false`) by `name`, `original_avatar`, and `force_avatar` (`/thumbnail?type=avatar&file=...` or `characters/...`).
+  * Hidden character messages (`is_system: true` without system metadata) are still counted as character messages.
+  * Pure system notes (`is_system: true` with `extra.type`, `extra.isSmallSys`, or the default system avatar `img/five.png`) are skipped by `char:`, but can still be matched with `from:System`.
+  * Legacy header `character_name` (when present and not `"unused"`).
+* **`persona:`** checks:
+  * Locked chat persona (`chat_metadata.persona` in the chat header), resolved dynamically against `power_user.personas` (persona display name) and `power_user.persona_descriptions` (persona title) in the user's `settings.json` — so `persona:"Sir Arthur"` finds locked chats even if the chat only has a greeting and zero user messages yet.
+  * User messages (`is_user: true`) by `name`, `original_avatar`, and `force_avatar` (`/thumbnail?type=persona&file=...` or `User Avatars/...`), also resolved via `settings.json`.
+  * Legacy header `user_name` (when present and not `"unused"`).
+* **`char:` and `persona:` are chat-level filters.** Combining `persona:"Sir Arthur" dragon` finds chats where you played Sir Arthur and **any** message (or the chat filename) mentions `dragon`. Combining `char:Alice char:Bob` in a group chat finds chats where both Alice and Bob participated.
+* **`from:` / `speaker:` scopes text to that speaker.**
+  * Alone (`from:Alice`): matches any chat where Alice sent at least one message (character, user, or system).
+  * Combined with text (`from:Alice dragon`): matches only chats where **Alice's own message** matches `dragon` (chat filenames do not satisfy `from:` text queries).
+  * Multiple positive `from:` filters with text (`from:Alice from:Bob dragon`): requires both Alice and Bob to have spoken in the chat, and at least one of their messages to match `dragon`.
+* **Word-start matching & avatars:**
+  * `tag:`, `char:`, `persona:`, and `from:` use Unicode word-start matching (matching at index 0 or after any non-letter/non-number such as spaces, `_`, or `-`). This prevents mid-word false positives like `tag:sfw` matching `"NSFW"`, `char:Ren` matching `"Serena"`, or `persona:Al` matching `"Paladin"`, while still matching `"Boss Fight"` via `tag:fight`, `"Elara Vance"` via `char:Vance`, and `"bob_warrior.png"` via `char:warrior`.
+  * Image extensions (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.avif`) are stripped from avatar stems so searching `char:png` does not match every `.png` avatar, while exact filenames like `char:alice_card.png` still match.
+  * Non-spaced scripts (CJK, Thai, etc.) match anywhere inside the tag/name.
+
+### Dates, ranges, and timezones
+
+* **How chat dates are determined:**
+  * **Creation date** (`after:`, `since:`, `before:`, `on:`, `during:`, `created:`): uses `header.create_date` → first message's `send_date` → file timestamp fallback (`min(birthtimeMs, mtimeMs)` when `birthtimeMs > 0`, otherwise `mtimeMs`).
+  * **Updated date** (`updated:`, `modified:`, `updated-after:`, `updated-before:`): uses the last message's `send_date` → file `mtimeMs`.
+  * Stored timestamps in Unix ms, ISO 8601, SillyTavern humanized dates (`2024-07-12@01h31m37s123ms` / `2024-6-5 @14h 56m 50s 682ms`), and legacy meridiem dates (`June 19, 2023 2:20pm`) are all parsed automatically.
+* **Supported date formats:**
+
+| Format | Example | Interpreted span |
+| --- | --- | --- |
+| Year | `2025` | `2025-01-01 00:00:00` – `2025-12-31 23:59:59.999` |
+| Year-Month | `2025-05` or `2025/05` | All of May 2025 |
+| Date | `2025-05-10` or `2025/05/10` | That full calendar day |
+| Date & time | `2025-05-10T14:30`, `2025-05-10T14:30:00Z`, `"2025-05-10 14:30+02:00"` | Minute / second / ms precision |
+| Keywords | `today`, `yesterday` | Full local calendar day |
+| Relative duration | `12h`, `7d`, `2w`, `3m`, `1y` | Instant `N` hours/days/weeks/months/years ago |
+
+* **Boundary rules:**
+  * `before:D`, `on:D`, and `after:D` partition time with no overlap or gaps:
+    * `before:2025-05-10` → strictly before May 10 (`< 2025-05-10 00:00`)
+    * `on:2025-05-10` / `created:2025-05-10` → during May 10 (`[May 10 00:00, May 11 00:00)`)
+    * `after:2025-05-10` → strictly after May 10 (`>= 2025-05-11 00:00`)
+    * `since:2025-05-10` → inclusive from May 10 (`>= 2025-05-10 00:00`)
+  * For relative durations (`7d`, `30d`, etc.), `after:7d` / `since:7d` / `created:7d` / `updated:7d` match chats **within the last 7 days**, while `before:7d` matches chats **older than 7 days**.
+  * Ranges (`created:A..B`, `updated:A..B`, `on:A..B`) are inclusive of both endpoints (`A..` for open end, `..B` for open start). Comparators `>`, `>=`, `<`, `<=` are also supported on `created:`, `updated:`, and `on:`.
+* **Timezones:** The web UI sends the browser's `tz_offset` (`new Date().getTimezoneOffset()`) so calendar days match your local clock even when SillyTavern runs on a remote server in another timezone. Explicit timezone suffixes (`Z`, `+02:00`) override `tz_offset`. Direct API calls without `tz_offset` default to UTC.
+
+### Quoting, escaping, exclusions, and typing behavior
+
+* **Spaces in values:** Wrap values in double or single quotes: `persona:"Sir Arthur"`, `char:'Elara Vance'`, `tag:"Boss Fight"`. Escape quotes inside with `\"`, `\'`, or `\\`.
+* **Literal text that looks like a filter:** Wrap it in double quotes (e.g. `"char:Alice"`, `"after:2025-01-01"`) to search for it as literal text instead of a filter.
+* **Unrecognized `key:value` tokens:** Unknown prefixes (e.g. `12:30`, `https://example.com`, `chapter:1`) are left untouched as plain text.
+* **Negated text (`-term`, `-"phrase"`):** Uses whole-word / whole-phrase matching so `-king` excludes `"The king sat"` without excluding `"looking"` or `"kingdom"`, and `-"bad ending"` excludes `"a bad ending"` without excluding `"bad"` and `"ending"` in separate sentences. Also excludes chats whose filename contains the excluded word/phrase.
+* **Incomplete vs invalid filters:**
+  * A trailing empty filter while typing (e.g. `persona:Arthur after:`) is ignored so existing results stay visible until you type a value.
+  * Malformed date, `has:`, or message-count values (e.g. `after:2025-02-30`, `messages:abc`, `has:unknown`) return zero results rather than silently matching all chats.
+
+---
+
+## Example queries
+
+```text
+# Chats with persona Sir Arthur created in the first half of 2025 mentioning "dragon"
+persona:"Sir Arthur" created:2025-01-01..2025-06-30 dragon
+
+# Group chats where Alice and Bob spoke, without Charlie
+char:Alice char:Bob -char:Charlie
+
+# Chats where Seraphina specifically said "forest" (not the user)
+from:Seraphina forest
+
+# Long chats updated in the last week that aren't tagged Archive
+messages:>50 updated:7d -tag:Archive
+
+# Untagged chats created more than 30 days ago (cleanup)
+-has:tag before:30d
+
+# Exact tag match (won't pull in "Act 10")
+tag:="Act 1"
+
+# Empty chats or short test chats
+messages:0
+messages:<=3 -tag:Favorite
+
+# Exclude a phrase while keeping a specific title
+name:"Forest Arc" -"bad ending"
+```
+
+---
+
+## Chat tags
+
+Users can create, assign, remove, and search tags on both **character chats** and **group chats** directly inside **Manage Chat Files**.
+
+### Managing tags in the UI
+
+1. Open **Manage Chat Files** and click the **Manage chat tags** (`🏷️`) icon on any chat row.
+2. Type a tag name in **Create or add tag…** and press `Enter` (or click **Add**) to create and attach it.
+3. Previously created or seen tags appear below the input as clickable **`+ Tag`** suggestions (filtered live as you type). Click a suggestion to attach it in one click.
+4. Attached tags render as pills on the chat row:
+   * **Click a tag name** to filter the chat list by that exact tag (`tag:=<name>` or `tag:="<name>"`).
+   * **Click `×`** on a pill to remove the tag from that chat.
+5. Press `Escape` or click the tags icon again to close the inline editor.
+
+### How tags are stored
+
+* Tags are saved inside each chat `.jsonl` file's header line under `chat_metadata.tags` (e.g. `{"chat_metadata":{"tags":["Favorite","Forest Arc"],...}}`).
+* Updating tags rewrites only line 0 atomically (`write-file-atomic`) without touching any message lines or other metadata (`integrity`, `persona`, `create_date`, etc.). When editing the currently open chat, pending changes are flushed first and in-memory `chat_metadata.tags` is kept in sync.
+* Because tags live inside the chat file itself, they automatically survive renames, JSONL exports/imports, and chat backups. Upstream SillyTavern safely ignores `chat_metadata.tags` if you ever switch back.
+* Tag normalization: trims whitespace, collapses internal whitespace, strips control characters, deduplicates case-insensitively (preserving first-seen casing), caps tags at 64 characters, and caps each chat at 100 tags. Removing all tags omits `chat_metadata.tags` from the header.
+* Reusable tag suggestions are cached in `accountStorage` (`chat_tags_library`) and automatically merged with tags seen on loaded chats.
+
+---
+
+## Performance and caching
+
+* **Metadata-only queries** (`tag:`, `has:tag`, `after:`, `before:`, `created:`, `updated:`, `name:`, `messages:`) evaluate directly against the in-memory `chatInfoCache` summary without reopening chat files on disk.
+* **Participant queries** (`char:`, `persona:`, `from:`) cache each chat's unique speaker names and avatar filenames in an LRU `chatParticipantCache` (invalidated automatically when a chat is saved, renamed, deleted, or re-tagged). Persona names and titles are resolved dynamically from a stat-cached read of `settings.json`, so renaming a persona takes effect immediately.
+* **Text queries** continue to use the in-memory UTF-8 chat search index (`performance.chatSearchIndexCapacity`, default `100mb`).
+
+---
+
+## HTTP API
+
+### `POST /api/chats/search`
+
+Request body (JSON):
+
+* `query` (`string`): Plain text and/or search syntax.
+* `avatar_url` (`string | null`): Character avatar filename (e.g. `"Seraphina.png"`), or `null` for group chats.
+* `group_id` (`string | null`): Group ID when searching group chats.
+* `tz_offset` (`number`, optional): Minutes from UTC (`Date.prototype.getTimezoneOffset()`). Defaults to `0` (UTC).
+* `limit` (`number`, optional): Maximum results to return (scans most recently modified first).
+* `current_chat` (`string`, optional): Chat filename (without `.jsonl`) to scan first when `limit` is set.
+
+Response: array of chat objects with `{ file_name, file_size, message_count, last_mes, preview_message, tags }`.
+
+### `POST /api/chats/tags`
+
+Request body (JSON):
+
+* `file_name` (`string`): Chat filename (with or without `.jsonl`).
+* `tags` (`string[]`): Complete normalized tag list to store on the chat (pass `[]` to clear tags).
+* `avatar_url` (`string`, required for character chats) or `group_id` / `is_group: true` (for group chats).
+
+Response: `{ "ok": true, "tags": [...] }`.
+
+---
+
+## Planned / future improvements
+
+Ideas under consideration for future updates:
+
+* **Boolean expressions & grouping (`AND`, `OR`, `NOT`, `NOR`, parentheses):**
+  * Combine filters and text clauses with explicit boolean logic and precedence, e.g.:
+    * `(char:Alice OR char:Bob) AND NOT tag:Archive`
+    * `persona:"Sir Arthur" AND (dragon OR wyvern)`
+    * `NOR(tag:Draft, tag:Archive)` or `NOT (tag:Draft OR tag:Archive)`
+    * `(after:2025-01-01 before:2025-03-01) OR tag:Favorite`
+  * Requires replacing the flat token list with a recursive-descent AST evaluator that short-circuits cheap metadata predicates before scanning message bodies.
+* **Global / cross-character chat search:** Search across all characters and group chats from one place (e.g. from the welcome screen or a dedicated modal), making `char:` and `persona:` useful across the entire library.
+* **Autocomplete for filter values:** Suggest existing character names, persona names, and chat tags inline as you type `char:`, `persona:`, `from:`, or `tag:`.
+* **Additional `has:` predicates:** `has:persona` (locked persona), `has:note` (Author's Note), `has:bookmark` (branch/checkpoint), `has:attachment`, `has:image`, and `has:reasoning`.
+* **Message-level jump & snippet preview:** Show the matching message snippet in search results and jump directly to that message when opening the chat.
+* **Regex search (`/pattern/i`):** Optional regular expression matching over message text or chat titles (with ReDoS safeguards).
+* **Chat tag management enhancements:** Bulk-rename or bulk-delete a tag across all chats, custom tag colors (matching character tag styling), and removing unused tags from the saved suggestion library.
+* **Saved search filters:** Pin frequently used queries (e.g. `tag:Favorite updated:30d`) as one-click filter presets in Manage Chat Files.
