@@ -8,16 +8,19 @@
 * **Chat history limit:** configurable initial page size (compact icon+value control) with a "Load more" button.
 * **Chat search (whole-word, syntax, boolean expressions, tags & automatic filters):** single-pass whole-word and multi-word sentence ranking (matching contractions across typographic punctuation, non-spaced scripts, and symbols), structured search filters (`tag:`, `has:tag`, `has:parent`, `is:branch` / `is:checkpoint` / `is:main`, `branch:` / `checkpoint:` / `parent:`, `char:`, `persona:`, `from:`, creation/updated date ranges, `name:`, `messages:`, `-` exclusions), uppercase boolean expressions (`AND`, `OR`, `NOT`, `NOR`, `XOR`, `(...)`, `-(...)`, `NOR(a, b, ...)` with 3-valued short-circuiting and caret-aware syntax chips), per-chat tags stored in `chat_metadata.tags`, bulk tag add/remove/rename/clear across selected or query-matched chats, custom tag colors with automatic contrast, and persistent automatic filters. See [[Chat search]].
 * **Enhanced Chat History (experimental):** collapsible branches and checkpoints flattened under root chats with clickable parent lineage, pinned Current chat bar, All Chats / Recent tabs, All / Branches / Checkpoints / Flat filters, Compact toggle, reversible Newest/Oldest sort, and Expand all / Collapse all. Toggle in **User Settings → Enhanced Chat History** (`power_user.enhanced_chat_history`). See [[Enhanced chat history]].
-* **Chat backup options** (`config.yaml`):
-  * `backups.chat.compress`: gzip-compress new backups.
-  * `backups.chat.spaceOutOldBackups`: thin older backups over time (off by default).
-  * `backups.chat.maxTotalSize`: cap total chat backup size (off by default).
-  * `backups.chat.mergeOldBackups`: deduplicate and merge older backups into one file per chat (off by default). See [[Chat backups]].
+* **Backup options** (`config.yaml`, see [[Chat backups]]):
+  * `backups.common.compressOldBackups`: gradually gzip-compress pre-existing chat and settings backups in the background on startup (off by default).
+  * `backups.settings.compress`: gzip-compress new settings backups (`.json.gz`), while keeping legacy `.json` snapshots readable and restorable.
+  * `backups.chat.compress` & `backups.chat.compressionLevel`: gzip-compress new chat backups (default level `6`, range `1`–`9`), with duplicate detection across up to 5 recent snapshots.
+  * `backups.chat.spaceOutOldBackups`: thin older chat backups over time (off by default; exempts safety snapshots).
+  * `backups.chat.maxTotalSize`: cap total chat backup size (off by default; exempts safety snapshots).
+  * `backups.chat.mergeOldBackups`: deduplicate and merge older chat backups into one slot-clustered file per chat with automatic corruption quarantine and salvage (off by default).
+* **Backup safety & Data Maid integration:** sudden-truncation guard (`chat_pre_truncate_` snapshots), protected pre-restore settings snapshots (`settings_<handle>_pre_restore_*`), atomic read-back-verified writes for chat and settings backups, `extract-chat-backups --verify`, and inline text previews for `.json.gz` / `.jsonl.gz` files in Data Maid.
 
 ## Changed defaults
 
 * Chat history loads 100 chats initially instead of all (select "All" for upstream behavior), and **Enhanced Chat History** is enabled by default (`power_user.enhanced_chat_history: true`; uncheck in **User Settings** for the classic flat list).
-* New chat backups are gzip-compressed (`backups.chat.compress: false` restores upstream behavior), and identical consecutive backups are skipped.
+* New chat and settings backups are gzip-compressed (`backups.chat.compress: false` and `backups.settings.compress: false` restore upstream behavior). Chat backups check up to 5 recent snapshots for duplicates (refreshing the matched snapshot's mtime when returning to a recent state; with global limits or safety snapshots, consecutive duplicates only), and identical consecutive settings backups are skipped.
 * The backups browser loads 50 backups per page.
 * World Info entries with scan depth `0` skip chat messages only; recursed entries, scanned injections (e.g. Author's Note), and additional matching sources still trigger them. No World Info settings or formats changed.
 * NanoGPT sends the selected reasoning effort (or the model's nearest supported level) rather than stepping down one level, which may increase reasoning cost and latency.
@@ -39,7 +42,7 @@
 * Minimum reasoning effort for GPT-5.1 / 5.2 on OpenAI and Azure sends `none` instead of `minimal`.
 * Streaming responses now end cleanly if the backend drops the connection instead of hanging.
 * Chat search fixes: resolved search index capacity deadlocks, linear-time sentence matching (preventing catastrophic regex backtracking), cache invalidation on same-size saves, whitespace-only queries, and word-boundary / typographic-contraction edge cases.
-* Chat backup fixes: resolved concurrent merging/writing races, clean shutdown flushing, pagination edge cases, and invalid-range / corrupted-entry handling in `extract-chat-backups.mjs`.
+* Chat & settings backup fixes: atomic temp-file + `fsync` + read-back-verified writes (including shutdown exit flushes), safe atomic settings restore (validating JSON and stripping UTF-8 BOM without unlinking `settings.json` first), per-user settings serialization, deterministic hash-truncation for overly long chat names and user handles, numeric suffixes for same-second collisions, strict handle-prefix isolation (`bob` vs `bob_alt`), automatic quarantine and SHA-256 salvage of damaged merged archives, Data Maid `.tmp` exclusion and locked deletions, pagination edge cases, and invalid-range / corrupted-entry handling in `extract-chat-backups.mjs`.
 * Local backends, reasoning effort, and frontend UI fixes: deduplicated local backend parameter handling and fixed async error handling, drawer/extension/Stable Diffusion UI race conditions, group listing, PNG CRC checks, Chat History dragover shaking, post-render chat loader flash, and branch open jumps.
 
 ## Taken from upstream
@@ -61,7 +64,7 @@ Backported before rebasing onto `staging` (not in 1.19.1):
 
 * **Chat history:** disk-persisted chat summary cache (`data/_cache/chats/chat-info-cache.json`), in-memory search index, progressive initial load, windowed tree rendering for 5,000+ chats, in-place rename/delete without full reload, and smoother scrolling.
 * **Recent chats and groups:** faster directory scanning and group chat lookup.
-* **Chat backups:** written asynchronously (only pre-overwrite snapshots are awaited).
+* **Chat & settings backups:** async I/O (only pre-overwrite chat snapshots are awaited), queued chat write coalescing, incremental deduplicated-line pool updates and streaming gzip/gunzip verification for merged archives, early-stop streaming reads, slot-clustered line ordering (smaller archives and faster compression while staying Format v1 compatible), and monotonic-clock autosave throttling for settings.
 * **Streaming & rendering:** finished reasoning isn't re-rendered every chunk; faster markdown scanning and message formatting.
 * **World Info:** reuses scanned text across keys/entries; faster entry and persona search filtering.
 * **Token counting:** count-only responses skip returning token chunks; token cache only writes when dirty.
