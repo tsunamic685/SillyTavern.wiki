@@ -5,8 +5,9 @@
 * **Service tier:** Auto, Flex, or Priority processing for OpenRouter and NanoGPT (Auto sends nothing). Translated into Simplified/Traditional Chinese, Russian, and French.
 * **Google AI Studio & Vertex model providers:** separates **Google AI Studio** and **Google Vertex** in the Model Providers selector for OpenRouter and NanoGPT, and enables both routing options on NanoGPT Gemini models even when NanoGPT's discovery endpoint omits them.
 * **Local backends:** llama.cpp and KoboldCpp support under Chat Completion, with their samplers and tokenizers. See [[Local backends]].
-* **Chat history limit:** configurable initial page size with a "Load more" button.
-* **Chat search syntax, whole-word ranking, chat tags, bulk tagging & automatic filters:** single-pass whole-word and multi-word sentence ranking (matching contractions across typographic punctuation, non-spaced scripts, and symbols), structured search filters (`tag:`, `has:tag`, `char:`, `persona:`, `from:`, creation/updated date ranges, `name:`, `messages:`, `-` exclusions), per-chat tags stored in `chat_metadata.tags`, bulk tag add/remove/rename/clear across selected or query-matched chats, custom tag colors with automatic contrast, and persistent automatic filters. See [[Chat search]].
+* **Chat history limit:** configurable initial page size (compact icon+value control) with a "Load more" button.
+* **Chat search (whole-word, syntax, boolean expressions, tags & automatic filters):** single-pass whole-word and multi-word sentence ranking (matching contractions across typographic punctuation, non-spaced scripts, and symbols), structured search filters (`tag:`, `has:tag`, `has:parent`, `is:branch` / `is:checkpoint` / `is:main`, `branch:` / `checkpoint:` / `parent:`, `char:`, `persona:`, `from:`, creation/updated date ranges, `name:`, `messages:`, `-` exclusions), uppercase boolean expressions (`AND`, `OR`, `NOT`, `NOR`, `XOR`, `(...)`, `-(...)`, `NOR(a, b, ...)` with 3-valued short-circuiting and caret-aware syntax chips), per-chat tags stored in `chat_metadata.tags`, bulk tag add/remove/rename/clear across selected or query-matched chats, custom tag colors with automatic contrast, and persistent automatic filters. See [[Chat search]].
+* **Enhanced Chat History (experimental):** collapsible branches and checkpoints flattened under root chats with clickable parent lineage, pinned Current chat bar, All Chats / Recent tabs, All / Branches / Checkpoints / Flat filters, Compact toggle, reversible Newest/Oldest sort, and Expand all / Collapse all. Toggle in **User Settings → Enhanced Chat History** (`power_user.enhanced_chat_history`). See [[Enhanced chat history]].
 * **Chat backup options** (`config.yaml`):
   * `backups.chat.compress`: gzip-compress new backups.
   * `backups.chat.spaceOutOldBackups`: thin older backups over time (off by default).
@@ -15,7 +16,7 @@
 
 ## Changed defaults
 
-* Chat history loads 100 chats initially instead of all (select "All" for upstream behavior).
+* Chat history loads 100 chats initially instead of all (select "All" for upstream behavior), and **Enhanced Chat History** is enabled by default (`power_user.enhanced_chat_history: true`; uncheck in **User Settings** for the classic flat list).
 * New chat backups are gzip-compressed (`backups.chat.compress: false` restores upstream behavior), and identical consecutive backups are skipped.
 * The backups browser loads 50 backups per page.
 * World Info entries with scan depth `0` skip chat messages only; recursed entries, scanned injections (e.g. Author's Note), and additional matching sources still trigger them. No World Info settings or formats changed.
@@ -39,7 +40,7 @@
 * Streaming responses now end cleanly if the backend drops the connection instead of hanging.
 * Chat search fixes: resolved search index capacity deadlocks, linear-time sentence matching (preventing catastrophic regex backtracking), cache invalidation on same-size saves, whitespace-only queries, and word-boundary / typographic-contraction edge cases.
 * Chat backup fixes: resolved concurrent merging/writing races, clean shutdown flushing, pagination edge cases, and invalid-range / corrupted-entry handling in `extract-chat-backups.mjs`.
-* Local backends, reasoning effort, and frontend UI fixes: deduplicated local backend parameter handling and fixed async error handling, drawer/extension/Stable Diffusion UI race conditions, group listing, and PNG CRC checks.
+* Local backends, reasoning effort, and frontend UI fixes: deduplicated local backend parameter handling and fixed async error handling, drawer/extension/Stable Diffusion UI race conditions, group listing, PNG CRC checks, Chat History dragover shaking, post-render chat loader flash, and branch open jumps.
 
 ## Taken from upstream
 
@@ -58,7 +59,7 @@ Backported before rebasing onto `staging` (not in 1.19.1):
 
 ## Performance
 
-* **Chat history:** cached summaries, search index, progressive initial load, and smoother scrolling.
+* **Chat history:** disk-persisted chat summary cache (`data/_cache/chats/chat-info-cache.json`), in-memory search index, progressive initial load, windowed tree rendering for 5,000+ chats, in-place rename/delete without full reload, and smoother scrolling.
 * **Recent chats and groups:** faster directory scanning and group chat lookup.
 * **Chat backups:** written asynchronously (only pre-overwrite snapshots are awaited).
 * **Streaming & rendering:** finished reasoning isn't re-rendered every chunk; faster markdown scanning and message formatting.

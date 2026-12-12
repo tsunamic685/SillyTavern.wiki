@@ -1,7 +1,7 @@
-Chat history search in **Manage Chat Files** supports whole-word and sentence ranking, structured search syntax (characters, personas, speakers, dates, tags, filenames, message counts, and exclusions), per-chat tags with bulk editing and custom colors, and persistent automatic filters.
+Chat history search in **Manage Chat Files** supports whole-word and sentence ranking, structured search syntax (characters, personas, speakers, dates, tags, branches/checkpoints, filenames, message counts, and exclusions), uppercase boolean expressions (`AND`, `OR`, `NOT`, `NOR`, `XOR`, grouping), per-chat tags with bulk editing and custom colors, and persistent automatic filters.
 
 Open **Manage Chat Files** from any character or group chat menu, type in the search bar, or use the toolbar buttons next to the search bar:
-* **Search syntax help** (`🎛️`): opens the interactive syntax reference panel (click any chip to insert it).
+* **Search syntax help** (`🎛️`): opens the interactive syntax reference panel (click any chip to insert it at the current caret position).
 * **Bulk edit tags & colors** (`🏷️`): opens the mass tag editor and tag color/library manager.
 * **Automatic filters** (`🔽`): opens saved persistent filters that automatically apply whenever you open **Manage Chat Files**.
 
@@ -42,6 +42,9 @@ Combine any number of filters with free text. By default, **all** filters and te
 | `tag:<name>` | `tags:` | Chats with a matching tag (word-start match) | `tag:fav`, `tag:"Boss Fight"` |
 | `tag:=<name>` | `tags:=` | Chats with an **exact** tag match (case-insensitive) | `tag:=SFW`, `tag:="Act 1"` |
 | `has:tag` | `has:tags` | Chats that have at least one tag (`-has:tag` for untagged) | `has:tag`, `-has:tag` |
+| `has:parent` | — | Chats that have a parent chat (`chat_metadata.main_chat`) | `has:parent`, `-has:parent` |
+| `is:branch` | `is:checkpoint`, `is:bookmark` | Branch or checkpoint chats (`is:main` / `is:root` or `-is:branch` for root chats) | `is:branch`, `is:main`, `-is:branch` |
+| `branch:<chat>` | `checkpoint:`, `parent:` | Branches/checkpoints of a matching parent chat (`branch:=<chat>` for exact; `branch:true`/`false` aliases `is:branch`/`is:main`) | `branch:"Main Story"`, `parent:=Act1` |
 | `char:<name>` | `character:` | Chats containing a non-user character by name or avatar | `char:Seraphina`, `char:"Elara Vance"` |
 | `persona:<name>` | — | Chats using a persona (locked persona, user messages, or header) | `persona:Arthur`, `persona:"Sir Arthur"` |
 | `from:<name>` | `speaker:` | Chats with a speaker; scopes free-text search to that speaker's messages | `from:Alice dragon`, `speaker:System` |
@@ -117,8 +120,31 @@ Combine any number of filters with free text. By default, **all** filters and te
 * **Unrecognized `key:value` tokens:** Unknown prefixes (e.g. `12:30`, `https://example.com`, `chapter:1`) are left untouched as plain text.
 * **Negated text (`-term`, `-"phrase"`):** Uses whole-word / whole-phrase matching so `-king` excludes `"The king sat"` without excluding `"looking"` or `"kingdom"`, and `-"bad ending"` excludes `"a bad ending"` without excluding `"bad"` and `"ending"` in separate sentences. Also excludes chats whose filename contains the excluded word/phrase.
 * **Incomplete vs invalid filters:**
-  * A trailing empty filter while typing (e.g. `persona:Arthur after:`) is ignored so existing results stay visible until you type a value.
-  * Malformed date, `has:`, or message-count values (e.g. `after:2025-02-30`, `messages:abc`, `has:unknown`) return zero results rather than silently matching all chats.
+  * In flat syntax mode, a trailing empty filter while typing (e.g. `persona:Arthur after:`) is ignored so existing results stay visible until you type a value.
+  * Malformed date, `has:`, `is:`, or message-count values (e.g. `after:2025-02-30`, `messages:abc`, `has:unknown`), or malformed boolean expressions (unbalanced parentheses, missing operands, empty `NOR()`, empty filters inside expressions), return zero results rather than silently matching all chats.
+
+---
+
+## Boolean expressions & grouping
+
+Combine filters and text clauses using uppercase boolean operators and grouping parentheses:
+
+| Syntax | Meaning | Example |
+| --- | --- | --- |
+| `A AND B` | Both `A` and `B` must match (cross-message for text leaves) | `dragon AND castle` |
+| `A OR B` | Either `A` or `B` matches | `tag:Favorite OR name:"Checkpoint #1"` |
+| `NOT A` / `-(...)` | Negates a filter, text term, or grouped expression | `NOT tag:Archive`, `-(tag:Draft OR tag:Archive)` |
+| `A NOR B` / `NOR(a, b, ...)` | Neither/none of the clauses match (`!(a \|\| b \|\| ...)`) | `NOR(tag:Draft, tag:Archive)`, `tag:Draft NOR (tag:Archive OR tag:SFW)` |
+| `A XOR B` | Exactly one of `A` or `B` matches | `char:Alice XOR char:Bob` |
+| `(...)` | Groups subexpressions to control precedence | `(char:Alice OR char:Bob) AND NOT tag:Archive` |
+
+* **Precedence (highest to lowest):** `(...)` / `NOR(...)` / atoms > `NOT` / `-` > `AND` (explicit or implicit) > `XOR` > `OR` / `NOR`. Unparenthesized `A NOR B NOR C` chains flatten to `!(A || B || C)`, while explicitly grouped `(A NOR B) NOR C` and `NOR(A, B) NOR C` preserve non-associativity (`!(!(A || B) || C)`).
+* **Natural-language safety:** Operators are strictly uppercase. Lowercase queries and casual parentheticals (`the king and queen`, `to be or not to be`, `neither here nor there`, `Alice (laughing)`, `hello :)`) stay verbatim plain text, and double-quoted `"OR"` / `"NOT"` search literally.
+* **Cross-message `AND` vs same-message phrases:** Explicit `dragon AND castle` (or separately grouped `(dragon) (castle)`) matches when `dragon` and `castle` appear in different messages of the same chat, while adjacent `dragon castle` still requires both in the same message.
+* **Strict negation & ranking:** Text under `NOT` / `NOR` uses whole-word/whole-phrase matching (so `NOT king` does not exclude `"kingdom"`). Positive text matches use a 3-tier scale (whole-word/whole-phrase, word-start prefix, substring), and metadata-only matches (`tag:`, `NOT`, `NOR`) stay at the top tier without suppressing text `OR` siblings.
+* **`from:` speaker scoping:** Propagates cleanly across `AND` siblings (including nested `AND`, saved filters, and negated `AND` groups), e.g. `from:Alice AND (dragon OR wyvern)`, `(from:Alice OR from:Bob) AND forest`, `(from:Alice AND tag:Archive) AND king`, and `NOT (from:Alice AND forest)`.
+* **Syntax chips:** Clicking `( ... )` or `NOR(a, b)` places the caret inside the parentheses, and subsequent chip clicks insert at the current caret position.
+* **Bulk tagging & automatic filters:** Boolean expressions work in `POST /api/chats/tags/bulk`, and persistent automatic filters automatically wrap boolean fragments in `(...)` when combined with the live search bar so operator precedence never leaks across filter boundaries.
 
 ---
 
@@ -149,6 +175,13 @@ messages:<=3 -tag:Favorite
 
 # Exclude a phrase while keeping a specific title
 name:"Forest Arc" -"bad ending"
+
+# Boolean expressions with grouping, NOR, XOR, and cross-message AND
+(char:Alice OR char:Bob) AND NOT tag:Archive
+persona:"Sir Arthur" AND (dragon OR wyvern)
+NOR(tag:Draft, tag:Archive) AND is:branch
+dragon AND castle
+from:Alice AND (dragon OR king)
 ```
 
 ---
@@ -216,7 +249,7 @@ Click the **Automatic filters** (`🔽`) button next to the search bar to create
 
 ## Performance and caching
 
-* **Metadata-only queries** (`tag:`, `has:tag`, `after:`, `before:`, `created:`, `updated:`, `name:`, `messages:`) evaluate directly against the in-memory `chatInfoCache` summary without reopening chat files on disk.
+* **Metadata-only queries & 3-valued short-circuiting:** Metadata filters (`tag:`, `has:`, `is:`, `branch:`, `after:`, `before:`, `created:`, `updated:`, `name:`, `messages:`) evaluate directly against the disk-persisted `chatInfoCache` summary (`data/_cache/chats/chat-info-cache.json`) without reopening chat files on disk. Boolean expressions use Kleene 3-valued logic (`true` / `false` / `unknown`) across stages (filename → cached summary → cached participants → single-pass message scan), short-circuiting queries like `tag:Favorite OR dragon` or `NOR(tag:Draft, dragon)` without reading files when metadata already decides the result.
 * **Participant queries** (`char:`, `persona:`, `from:`) cache each chat's unique speaker names and avatar filenames in an LRU `chatParticipantCache` (invalidated automatically when a chat is saved, renamed, deleted, or re-tagged). Persona names and titles are resolved dynamically from a stat-cached read of `settings.json`, so renaming a persona takes effect immediately.
 * **Text queries** continue to use the in-memory UTF-8 chat search index (`performance.chatSearchIndexCapacity`, default `100mb`).
 
@@ -233,9 +266,10 @@ Request body (JSON):
 * `group_id` (`string | null`): Group ID when searching group chats.
 * `tz_offset` (`number`, optional): Minutes from UTC (`Date.prototype.getTimezoneOffset()`). Defaults to `0` (UTC).
 * `limit` (`number`, optional): Maximum results to return (scans most recently modified first).
+* `offset` (`number`, optional): Number of matched results to skip for pagination.
 * `current_chat` (`string`, optional): Chat filename (without `.jsonl`) to scan first when `limit` is set.
 
-Response: array of chat objects with `{ file_name, file_size, message_count, last_mes, preview_message, tags }`.
+Response: array of chat objects with `{ file_name, file_size, message_count, last_mes, last_mes_ms, mtime_ms, preview_message, tags, main_chat }`.
 
 ### `POST /api/chats/tags`
 
@@ -261,7 +295,7 @@ Request body (JSON):
 * `tz_offset` (`number`, optional): Minutes from UTC for date filters in `query`.
 * `dry_run` (`boolean`, optional): When `true`, returns counts and sample matches without modifying any files.
 
-Response: `{ "ok": true, "matched": N, "changed": M, "skipped": K, "updated": [{ "file_name": "...", "tags": [...] }] }`.
+Response: `{ "ok": true, "matched": N, "updated": M, "dry_run": false, "updated_files": [{ "file_name": "...", "tags": [...] }] }`.
 
 ---
 
@@ -269,15 +303,8 @@ Response: `{ "ok": true, "matched": N, "changed": M, "skipped": K, "updated": [{
 
 Ideas under consideration for future updates:
 
-* **Boolean expressions & grouping (`AND`, `OR`, `NOT`, `NOR`, parentheses):**
-  * Combine filters and text clauses with explicit boolean logic and precedence, e.g.:
-    * `(char:Alice OR char:Bob) AND NOT tag:Archive`
-    * `persona:"Sir Arthur" AND (dragon OR wyvern)`
-    * `NOR(tag:Draft, tag:Archive)` or `NOT (tag:Draft OR tag:Archive)`
-    * `(after:2025-01-01 before:2025-03-01) OR tag:Favorite`
-  * Requires replacing the flat token list with a recursive-descent AST evaluator that short-circuits cheap metadata predicates before scanning message bodies.
 * **Global / cross-character chat search:** Search across all characters and group chats from one place (e.g. from the welcome screen or a dedicated modal), making `char:` and `persona:` useful across the entire library.
 * **Autocomplete for filter values:** Suggest existing character names, persona names, and chat tags inline as you type `char:`, `persona:`, `from:`, or `tag:`.
-* **Additional `has:` predicates:** `has:persona` (locked persona), `has:note` (Author's Note), `has:bookmark` (branch/checkpoint), `has:attachment`, `has:image`, and `has:reasoning`.
+* **Additional `has:` predicates:** `has:persona` (locked persona), `has:note` (Author's Note), `has:attachment`, `has:image`, and `has:reasoning`.
 * **Message-level jump & snippet preview:** Show the matching message snippet in search results and jump directly to that message when opening the chat.
 * **Regex search (`/pattern/i`):** Optional regular expression matching over message text or chat titles (with ReDoS safeguards).
