@@ -1,4 +1,4 @@
-`develop` is based on upstream `staging` as of 11 December 2026 (`1bcdeee8f`, SillyTavern 1.19.1 plus [unreleased changes](https://github.com/SillyTavern/SillyTavern/compare/1.19.1...1bcdeee8f)). `release` is unmodified 1.19.1.
+`develop` is based on upstream `staging` as of 23 December 2026 (`b48ed9ad1`, SillyTavern 1.20.1 plus [unreleased changes](https://github.com/SillyTavern/SillyTavern/compare/1.20.1...b48ed9ad1)). `release` is unmodified 1.19.1. The fork does not aim for exact compatibility with upstream. Existing chats, characters, lorebooks, settings and backups keep working.
 
 ## Features
 
@@ -7,6 +7,7 @@
 * **Local backends:** llama.cpp and KoboldCpp support under Chat Completion, with their samplers and tokenizers. See [[Local backends]].
 * **Chat history limit:** configurable initial page size (compact icon+value control) with a "Load more" button.
 * **Chat search (whole-word, syntax, boolean expressions, tags & automatic filters):** single-pass whole-word and multi-word sentence ranking (matching contractions across typographic punctuation, non-spaced scripts, and symbols), structured search filters (`tag:`, `has:tag`, `has:parent`, `is:branch` / `is:checkpoint` / `is:main`, `branch:` / `checkpoint:` / `parent:`, `char:`, `persona:`, `from:`, creation/updated date ranges, `name:`, `messages:`, `-` exclusions), uppercase boolean expressions (`AND`, `OR`, `NOT`, `NOR`, `XOR`, `(...)`, `-(...)`, `NOR(a, b, ...)` with 3-valued short-circuiting and caret-aware syntax chips), per-chat tags stored in `chat_metadata.tags`, bulk tag add/remove/rename/clear across selected or query-matched chats, custom tag colors with automatic contrast, and persistent automatic filters. See [[Chat search]].
+* **World Info character filter on mobile:** a button for each selected character, tag, or persona sets it to One of, Required, or Excluded.
 * **Enhanced Chat History (experimental):** collapsible branches and checkpoints flattened under root chats with clickable parent lineage, pinned Current chat bar, All Chats / Recent tabs, All / Branches / Checkpoints / Flat filters, Compact toggle, reversible Newest/Oldest sort, and Expand all / Collapse all. Toggle in **User Settings → Enhanced Chat History** (`power_user.enhanced_chat_history`). See [[Enhanced chat history]].
 * **Backup options** (`config.yaml`, see [[Chat backups]]):
   * `backups.common.compressOldBackups`: gradually gzip-compress pre-existing chat and settings backups in the background on startup (off by default).
@@ -29,6 +30,14 @@
 
 ## Fixes
 
+* World Info character filter:
+  * Entries from older versions that need one of several characters and one of several tags keep that meaning. The tags get a `group`, which upstream ignores.
+  * A required character or persona no longer blocks the entry if others are set to One of.
+  * `characterFilterNames` and `characterFilterTags` of `/setentryfield` keep an excluding filter excluding.
+* Saving or loading a lorebook no longer drops unsaved edits of another one.
+* Macros in the additional parameters of a Connection Profile are replaced in background requests too.
+* Renaming the open chat no longer drops a save that is still waiting.
+* Reloading a chat while its last message is edited no longer blocks Continue.
 * Saving a chat no longer counts or deletes backups of other chats with a matching prefix (e.g. "Bob Smith" when saving "Bob").
 * `<details>` blocks preserve their open/closed state while streaming.
 * Top-bar drawers slide open and closed smoothly across Firefox and Chromium, and pressing Escape twice won't reopen a closing drawer.
